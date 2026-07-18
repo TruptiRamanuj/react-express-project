@@ -1,83 +1,77 @@
 const express = require('express');
 const cors = require('cors');
+const mongoose = require('mongoose'); //  Mongoose
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = 5000;
 
 app.use(cors());
 app.use(express.json());
 
-let cards = [
-    {
-        id: 1,
-        title: 'React Basics',
-        description: 'Learn components and props',
-        category: 'Frontend'
-    },
-    {
-        id: 2,
-        title: 'Express API',
-        description: 'Build CRUD endpoints',
-        category: 'Backend'
+
+mongoose.connect('mongodb+srv://trupti_89:OJs1KNwbciS3IJyO@cluster0.tcxwyyw.mongodb.net/')
+    .then(() => console.log("MongoDB database connected successfully"))
+    .catch((err) => console.error("Database connection error", err));
+
+const cardSchema = new mongoose.Schema({
+    title: String,
+    description: String,
+    category: String
+});
+const Card = mongoose.model('Card', cardSchema);
+
+
+app.get('/api/cards', async (req, res) => {
+    try {
+        const cards = await Card.find();
+        res.json(cards);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
-];
-
-let nextId = 3;
-
-app.get('/', (req, res) => {
-    res.json({ message: 'API is running' });
 });
 
-app.get('/api/cards', (req, res) => {
-    res.json(cards);
-});
-
-app.post('/api/cards', (req, res) => {
-    const { title, description, category } = req.body;
-
-    if (!title || !description) {
-        return res.status(400).json({ message: 'Title and description are required' });
+//Create
+app.post('/api/cards', async (req, res) => {
+    const newCard = new Card({
+        title: req.body.title,
+        description: req.body.description,
+        category: req.body.category
+    });
+    try {
+        const savedCard = await newCard.save();
+        res.status(201).json(savedCard);
+    } catch (error) {
+        res.status(400).json({ message: error.message });
     }
-
-    const newCard = {
-        id: nextId++,
-        title,
-        description,
-        category: category || 'General'
-    };
-
-    cards.push(newCard);
-    res.status(201).json(newCard);
 });
 
-app.put('/api/cards/:id', (req, res) => {
-    const id = Number(req.params.id);
-    const card = cards.find((item) => item.id === id);
-
-    if (!card) {
-        return res.status(404).json({ message: 'Card not found' });
+//Upadate
+app.put('/api/cards/:id', async (req, res) => {
+    try {
+        const updatedCard = await Card.findByIdAndUpdate(
+            req.params.id,
+            {
+                title: req.body.title,
+                description: req.body.description,
+                category: req.body.category
+            },
+            { new: true }
+        );
+        res.json(updatedCard);
+    } catch (error) {
+        res.status(400).json({ message: error.message });
     }
-
-    const { title, description, category } = req.body;
-    if (title !== undefined) card.title = title;
-    if (description !== undefined) card.description = description;
-    if (category !== undefined) card.category = category;
-
-    res.json(card);
 });
 
-app.delete('/api/cards/:id', (req, res) => {
-    const id = Number(req.params.id);
-    const initialLength = cards.length;
-    cards = cards.filter((item) => item.id !== id);
-
-    if (cards.length === initialLength) {
-        return res.status(404).json({ message: 'Card not found' });
+//Delete
+app.delete('/api/cards/:id', async (req, res) => {
+    try {
+        await Card.findByIdAndDelete(req.params.id);
+        res.json({ message: "The card has been deleted from the database" });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
-
-    res.status(204).send();
 });
-
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
 });

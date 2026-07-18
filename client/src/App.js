@@ -50,15 +50,15 @@ function App() {
 
   // editing
   const handleEdit = (card) => {
-    setEditingId(card.id);
+    setEditingId(card._id);
     setFormData({ title: card.title, description: card.description, category: card.category });
   };
 
   // Delete Card 
-  const handleDelete = async (id) => {
+  const handleDelete = async (_id) => {
     if (window.confirm("Are you sure you want to delete this card?")) {
       try {
-        await axios.delete(`${API_URL}/${id}`);
+        await axios.delete(`${API_URL}/${_id}`);
         fetchCards();
       } catch (error) {
         console.error("Error deleting card:", error);
@@ -92,13 +92,13 @@ function App() {
 
       <div className="card-grid">
         {cards.map((card) => (
-          <div key={card.id} className="card">
+          <div key={card._id} className="card">
             <span className="badge">{card.category || 'General'}</span>
             <h2>{card.title}</h2>
             <p>{card.description}</p>
             <div className="card-actions">
               <button className="btn-edit" onClick={() => handleEdit(card)}>Edit</button>
-              <button className="btn-delete" onClick={() => handleDelete(card)}>Delete</button>
+              <button className="btn-delete" onClick={() => handleDelete(card._id)}>Delete</button>
             </div>
           </div>
         ))}
